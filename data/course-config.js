@@ -9,7 +9,7 @@ window.COURSE_CONFIG = {
   "teacher": "曾國正",
   "course": "高一美術",
   "hours": "",
-  "videoUrl": "",
+  "videoUrl": "https://www.youtube.com/watch?v=yAYB24_odTs",
   "videoTitle": "人生之罐 Jar of Life",
   "qrImage": "",
   "padletUrl": "",
