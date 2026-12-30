@@ -90,24 +90,3 @@ ${line('空間名稱', val(d, 'r_name'))}${line('主要使用者', val(d, 'r_use
 3. 不要增加和我的需求無關的物件。
 4. 比例合理，留出走動的空間。畫面裡不要有人、文字、商標或現成的卡通角色。
 5. 橫式畫面，站在門口往裡看的視角。`;
-const videoPrompt = d => `請以我附上的作品為第一個畫面，製作一段 5 到 8 秒的短影片。
-
-${line('會動的元素', val(d, 'v_el'))}${line('它的象徵', val(d, 'v_mean'))}${line('動作', val(d, 'v_move'))}${line('情緒', val(d, 'f_mood'))}
-必須遵守：
-1. 只有上面寫的元素會動，其他部分保持原本的位置與構圖。
-2. 動作緩慢、連續，鏡頭固定不動。
-3. 第一格畫面要和我附上的圖一樣，方便之後對齊 AR 作品。
-4. 不要增加新的物件、文字或商標。
-
-English: Image-to-video, 5–8 seconds, static camera, first frame identical to the attached artwork. Only the element described above moves, slowly and continuously. Keep everything else unchanged. No new objects, no text, no logos.`;
-const panoPrompt = d => `請把我的理想空間做成 360 度全景圖。
-
-${line('空間名稱', val(d, 'r_name'))}${line('重要人生價值', val(d, 'r_value'))}${line('家具', val(d, 'r_furn'))}${line('色彩', palText(d))}${line('材質', val(d, 'r_mat'))}${line('光線', [val(d, 'r_sun'), val(d, 'r_lamp')].filter(Boolean).join('、'))}${line('整體風格', val(d, 'r_style'))}
-格式要求：
-Equirectangular panorama
-360-degree spherical environment
-2:1 aspect ratio
-Seamless horizontal continuity (the left and right edges must connect)
-Consistent interior architecture
-Camera at the center of the room, eye level 1.6 m, level horizon
-No people, no text, no logos`;

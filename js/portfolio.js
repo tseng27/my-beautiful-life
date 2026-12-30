@@ -35,13 +35,8 @@ const buildBlocks = async () => {
   H(6, '理想生活空間', 'A place for my life'); if (Array.isArray(D.pal)) B.push({ t: 'pal' });
   RCORE.forEach(k => A(k));['r_furn', 'r_mat', 'r_sun', 'r_lamp', 'r_plant', 'r_art'].forEach(k => A(k, null, false));
   await pics([['space', '空間草圖', true], ['room', 'AI 生成的空間', true]], 80); S('空間設計理念'); A('k_trend'); A('k_fit'); A('k_unity', null, false); A('k_feel', null, false); A('r_echo');
-  if (tasksOf(8, 'ext').concat(tasksOf(8, 'req')).some(t => t.ok(D))) {
-    H(7, '延伸創作', 'Extension');
-    if (['v_el', 'v_move', 'v_link', 'v_ar'].some(k => val(D, k)) || D.img_video) { S('動態影像與 AR');['v_el', 'v_mean', 'v_move'].forEach(k => A(k, null, false)); if (D.img_video) T('影片檔', D.img_video.name || '已儲存在學習網站'); A('v_link', null, false); A('v_ar', null, false); A('v_note', null, false); }
-    if (D.img_pano || val(D, 'p_link')) { S('360 度全景'); await pics([['pano', '360 度全景的攤平圖']], 80); A('p_link', null, false); A('p_note', null, false); }
-  }
-  H(8, '學習省思', 'Reflection');['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach(k => A(k)); A('x_peer', null, false);
-  H(9, 'AI 使用揭露', 'AI disclosure');['x_tools', 'x_stage', 'x_self', 'x_ai', 'x_edit'].forEach(k => A(k));
+  H(7, '學習省思', 'Reflection');['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach(k => A(k)); A('x_peer', null, false);
+  H(8, 'AI 使用揭露', 'AI disclosure');['x_tools', 'x_stage', 'x_self', 'x_ai', 'x_edit'].forEach(k => A(k));
   if (priv('fb') && (D.fb || []).length) { S('AI 回饋紀錄'); D.fb.forEach(f => { T(`${f.t}（原始回答）`, f.o); T('AI 的建議', f.a, false); T('修改後的回答', f.r, false); T('是否採納與原因', f.w, false); }); }
   if (priv('self') && Object.keys(D.self || {}).length) { S('自我檢核（不是老師的評量成績）'); CFG.rubric.forEach((r, i) => { const j = (D.self || {})[i]; T(r.name, j != null ? `${5 - j}　${r.levels[j] || ''}` : ''); }); }
   /* 隱藏內容後重新編號 */

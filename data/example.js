@@ -39,7 +39,7 @@ const EXAMPLE = {
 EXAMPLE.pr_zh = imagePromptZh(EXAMPLE); EXAMPLE.pr_en = imagePromptEn(EXAMPLE); EXAMPLE.pr_room = roomPrompt(EXAMPLE);
 const EXHASH = '#/example', EXHOME = '#/', exTitle = n => MODS[n - 1].t, exStep = n => `模組 ${n}`;
 const EXALT = { sketch: '鉛筆草圖：行李箱中間一大碗冒煙的湯，左邊一顆小籃球，右上角的紙飛機飛出箱子，左上角留白', art: '照同一個構圖完成的彩色作品' };
-const EXMADE = '兩張草圖由本網站繪製，作品圖和空間圖由 AI 照草圖和提示詞生成。學生和故事都是虛構的。模組 8 是延伸任務，範例沒有做，也不影響完成。';
+const EXMADE = '兩張草圖由本網站繪製，作品圖和空間圖由 AI 照草圖和提示詞生成。學生和故事都是虛構的。';
 const EXWHY = {
   1: '用自己的實驗結果當證據，寫出「3 顆」和「8 顆」。談到自己的時候，說的是真的情況。',
   2: '觀察的都是畫面上看得到的東西。轉化「思念」時，文字和畫面說的是同一個感覺。',
@@ -48,7 +48,7 @@ const EXWHY = {
   5: '說得出改過什麼、為什麼改。留白和飛出外框都是故意的。',
   6: '有寫出保留、改變、喜歡和不符合的地方，不是只寫「很漂亮」。',
   7: '空間回答的是「我怎麼生活」，不是「什麼最流行」。前面的湯、籃球和紙飛機也都住進來了。',
-  9: '說出想法怎麼改變，也把自己做的和 AI 做的分清楚。自評沒有全部給最高，也有想進步的地方。'
+  8: '說出想法怎麼改變，也把自己做的和 AI 做的分清楚。自評沒有全部給最高，也有想進步的地方。'
 };
 const exPick = (n, B) => { const at = x => B.findIndex(b => b.t === 'h' && b.n === x), sec = (a, z) => B.slice(at(a) + 1, at(z) < 0 ? B.length : at(z)), cut = B.findIndex(b => b.t === 's' && b.x === '文字修辭與視覺轉化');
-  return n === 1 ? B.slice(1, cut) : n === 2 ? B.slice(cut, at(2)) : n === 9 ? [{ t: 'qa', q: Q.m_motto[0], a: D.m_motto }, ...sec(7, 9)] : sec(n - 1, n); };
+  return n === 1 ? B.slice(1, cut) : n === 2 ? B.slice(cut, at(2)) : n === 8 ? [{ t: 'qa', q: Q.m_motto[0], a: D.m_motto }, ...sec(7, 9)] : sec(n - 1, n); };

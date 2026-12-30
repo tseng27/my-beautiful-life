@@ -1,8 +1,10 @@
-/* 主程式：狀態、儲存、路由、九個模組的畫面 */
+/* 主程式：狀態、儲存、路由、八個模組的畫面 */
 const CFG_KEY = 'my-beautiful-life.config', SES = 'my-beautiful-life.current';
 const mergeCfg = (a, b) => { const o = structuredClone(a); for (const k in b) { if (['__proto__', 'constructor', 'prototype'].includes(k)) continue; o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? mergeCfg(o[k], b[k]) : b[k]; } return o; };
+/* 舊版有九個模組：把先前存在這台裝置的教師設定換成現在的編號 */
+const cfg8 = c => { if (c.modules?.[9]) { c.modules[8] = c.modules[9]; delete c.modules[9]; (c.schedule || []).forEach(p => { p.rows = (p.rows || []).map(r => r.replace(/^([^｜|]*[｜|])([^｜|]*)/, (_, a, b) => a + b.replace(/9/g, '8'))); }); } return c; };
 let CFG = window.COURSE_CONFIG;
-try { const l = localStorage.getItem(CFG_KEY); if (l) CFG = mergeCfg(window.COURSE_CONFIG, JSON.parse(l)); } catch (e) { /* 設定損壞時使用預設值 */ }
+try { const l = localStorage.getItem(CFG_KEY); if (l) CFG = mergeCfg(window.COURSE_CONFIG, cfg8(JSON.parse(l))); } catch (e) { /* 設定損壞時使用預設值 */ }
 
 let ST = null, D = {}, dirty = {}, saveT, live = [], saving = Promise.resolve();
 const kind = t => ['req', 'ext', 'off'].includes(CFG.tasks[t.id]) ? CFG.tasks[t.id] : t.k;
@@ -47,7 +49,7 @@ const know = (title, body, h) => `<section class="know"><h3>${title}</h3>${body}
 const slot = (s, label, note = '') => `<div class="slot" data-slot="${s}"><div class="slotimg" data-img="${s}"><span>還沒有圖片</span></div><div class="row"><label class="btn">${label}<input type="file" accept="image/*" data-up="${s}"></label><button type="button" class="btn" data-delimg="${s}" hidden>刪除</button></div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
 const promptBox = (k, title, note) => `<div class="pbox"><div class="pbh"><label for="${k}"><b>${title}</b></label><div class="row"><button type="button" class="btn" data-regen="${k}">重新產生</button><button type="button" class="btn pri" data-copy="${k}">一鍵複製</button></div></div><textarea id="${k}" data-f="${k}" rows="14" placeholder="按「重新產生」，把你前面寫的內容整合成提示詞。">${esc(D[k] || '')}</textarea>${note ? `<p class="note">${note}</p>` : ''}</div>`;
 const tools = () => CFG.aiTools.filter(t => safeUrl(t.url)).map(t => `<a class="btn" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">開啟 ${esc(t.name)}</a>`).join('');
-const PGEN = { pr_zh: imagePromptZh, pr_en: imagePromptEn, pr_room: roomPrompt, pr_video: videoPrompt, pr_pano: panoPrompt, pr_sym: symPrompt };
+const PGEN = { pr_zh: imagePromptZh, pr_en: imagePromptEn, pr_room: roomPrompt, pr_sym: symPrompt };
 
 const pic = (f, alt) => `<img class="pic" src="assets/img/${f}.jpg" alt="${esc(alt)}" width="720" height="480" loading="lazy" data-zoom>`;
 const video = () => { const u = safeUrl(CFG.videoUrl), yt = u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/), qi = safeUrl(CFG.qrImage);
@@ -104,11 +106,7 @@ ${task('t7c', '畫空間草圖', `<p>底稿是一點透視：中間的長方形�
 ${task('t7d', '流行，還是我的生活？', qs('k_trend', 'k_fit', 'k_unity', 'k_feel') + '<p class="note">前兩題必答，後兩題可以自由選擇。</p>', 'h7b')}
 ${task('t7e', '請 AI 畫出理想空間', `${promptBox('pr_room', '室內設計提示詞')}<div class="row">${tools()}</div>${slot('room', '上傳 AI 空間圖')}${q('r_echo')}`)}`,
 
-  8: () => `${know('從一張圖，到一個世界', `<div class="cols2"><div><h4>AR 擴增實境</h4><p>透過手機鏡頭，在真實的場景上加上影像、聲音或動畫。課本第 200 頁有介紹，第 202 頁用手翻書加影片來說明它的概念。</p></div><div><h4>VR 與 360 度全景</h4><p>讓人置身在一個空間裡，轉頭就能看到不同方向。課本第 199 頁說明它如何產生沉浸感。</p></div></div>`, 'h8')}
-${task('t8a', 'A. 讓一個元素動起來', `<div class="opts">${MOVES.map(m => `<button type="button" class="opt" data-move="${esc(m)}">${m}</button>`).join('')}</div>${qs('v_el', 'v_mean', 'v_move')}${promptBox('pr_video', '圖生影片提示詞')}<h4>影片成果</h4><div class="slot" data-slot="video"><div id="vidbox"><span class="note">還沒有影片</span></div><div class="row"><label class="btn">上傳影片（40 MB 以內）<input type="file" accept="video/*" data-upvid></label><button type="button" class="btn" data-delimg="video" hidden>刪除</button></div></div>${q('v_link')}<p class="note"><b>這裡播放的是一般影片，還不是 AR。</b>要成為 AR，需要用外部工具，讓鏡頭辨識你的作品再疊上影片。</p>${safeUrl(CFG.arToolUrl) ? `<a class="btn" href="${esc(safeUrl(CFG.arToolUrl))}" target="_blank" rel="noopener">開啟老師指定的 AR 工具：${esc(CFG.arToolName || '連結')}</a>` : '<p class="note">老師還沒有指定 AR 工具。課本第 203 頁介紹的 AR SHARE、MAKAR 可以當參考。</p>'}${qs('v_ar', 'v_note')}`)}
-${task('t8b', 'B. 走進我的理想空間', `${promptBox('pr_pano', '360 度全景提示詞')}<p>請上傳<b>寬是高的兩倍（2:1）</b>的等距柱狀投影圖。一般的平面照片就算裁成 2:1，也不是真正的 360 度全景，轉動時會變形。</p><div class="row"><label class="btn">上傳 2:1 全景圖<input type="file" accept="image/*" data-uppano></label><button type="button" class="btn" data-delimg="pano" hidden>刪除</button></div><div id="pano"></div>${qs('p_link', 'p_note')}`)}`,
-
-  9: () => `${know('把這趟旅程，整理成一份作品', `<p class="lead">別人看你的學習歷程，想知道的是你怎麼想、怎麼選、怎麼改。用課本的四個步驟回看自己：描述、分析、解釋、判斷（第 155 頁）。</p>`)}
+  8: () => `${know('把這趟旅程，整理成一份作品', `<p class="lead">別人看你的學習歷程，想知道的是你怎麼想、怎麼選、怎麼改。用課本的四個步驟回看自己：描述、分析、解釋、判斷（第 155 頁）。</p>`)}
 ${task('t9a', '給自己的一句話', q('m_motto'))}
 ${task('t9b', '學習省思', qs('m1', 'm2', 'm3', 'm4', 'm5', 'm6'), 'h9')}
 ${task('t9c', 'AI 使用揭露', `<p>誠實說明 AI 做了什麼、你做了什麼，是現在創作者的基本素養。</p>${qs('x_tools', 'x_stage', 'x_self', 'x_ai', 'x_edit')}`, 'h9b')}
@@ -122,27 +120,27 @@ ${task('t9e', '請同學看看', q('x_peer'))}
 };
 
 /* ---------- AI 回饋紀錄 ---------- */
-const MQ = { 1: ['j_why', 'j_first', 'j_time'], 2: ['o_change', 'o_combine', 'o_real', 'c_word', 'c_visual'], 3: ['w_good', 'w_improve', 'w_three', 'w_act'], 4: ['s_why'], 5: ['f_why', 'f_main', 'f_place', 'f_reason', 'f_scale', 'f_mood', 'f_style'], 6: ['a_keep', 'a_change', 'a_like', 'a_dislike', 'a_pick', 'a_next'], 7: ['k_trend', 'k_fit', 'k_unity', 'k_feel', 'r_echo'], 8: ['v_move', 'v_note', 'p_note'], 9: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] };
-const fbHtml = m => { const l = (D.fb || []).filter(f => f.m === m);
+const MQ = { 1: ['j_why', 'j_first', 'j_time'], 2: ['o_change', 'o_combine', 'o_real', 'c_word', 'c_visual'], 3: ['w_good', 'w_improve', 'w_three', 'w_act'], 4: ['s_why'], 5: ['f_why', 'f_main', 'f_place', 'f_reason', 'f_scale', 'f_mood', 'f_style'], 6: ['a_keep', 'a_change', 'a_like', 'a_dislike', 'a_pick', 'a_next'], 7: ['k_trend', 'k_fit', 'k_unity', 'k_feel', 'r_echo'], 8: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] };
+const fbHtml = m => { const l = (D.fb || []).filter(f => (f.m === 9 ? 8 : f.m) === m); /* 舊紀錄的學習歷程是模組 9 */
   return `<details class="fbk" ${l.length ? 'open' : ''}><summary>AI 回饋紀錄（${l.length}）</summary><p>請 AI 幫忙之後，把過程記下來。這裡會<b>另外保存</b>，不會改動你上面的回答。</p>${l.map(f => `<div class="fbi" data-fbid="${esc(f.id)}"><h4>${esc(f.t)}</h4><div class="q"><label>我的原始回答</label><div class="ro">${esc(f.o) || '（當時還沒有寫）'}</div></div>${[['a', 'AI 提供的建議'], ['r', '我修改後的回答'], ['w', '我採納了嗎？為什麼？']].map(([k, t]) => `<div class="q"><label for="${f.id}${k}">${t}</label><textarea id="${f.id}${k}" rows="2" data-fbk="${k}">${esc(f[k])}</textarea></div>`).join('')}<button type="button" class="btn" data-a="delfb">刪除這筆</button></div>`).join('')}<div class="row"><label class="sel">選一題，帶入我現在的回答 <select id="fbq">${MQ[m].map(k => `<option value="${k}">${Q[k][0]}</option>`).join('')}</select></label><button type="button" class="btn" data-a="addfb">新增紀錄</button></div></details>`; };
 
 /* ---------- 畫面 ---------- */
 let route = 0;
 /* 節次建議：設定檔的每一行是「節次｜模組｜做到哪裡」 */
 const schRows = p => (p?.rows || []).map(r => String(r).split(/[｜|]/).map(x => x.trim())).filter(r => r[0] && r[2]);
-const schMods = s => (String(s).match(/[1-9]/g) || []).map(Number);
+const schMods = s => (String(s).match(/[1-8]/g) || []).map(Number);
 const schOf = n => schRows(CFG.schedule?.[0]).filter(r => schMods(r[1]).includes(n)).map(r => r[0]).join('、');
 const schTable = p => `<ol class="sch">${schRows(p).map(r => `<li><b>${esc(r[0])}</b><span class="sm">${schMods(r[1]).map(n => `<a href="#/m/${n}">模組 ${n}</a>`).join('')}</span><span>${esc(r[2])}</span></li>`).join('')}</ol>`;
-const viewSch = () => { const l = (CFG.schedule || []).filter(p => schRows(p).length); return l.length ? `<section class="know"><h2>每節課做到哪裡？</h2><p>${CFG.hours ? `整份作業大約需要 <b>${esc(CFG.hours)}</b>。` : ''}下面是建議的進度，實際安排以老師上課說明為準。做得快可以往下走，做不完可以帶回家。</p><h4>${esc(l[0].name)}的進度</h4>${schTable(l[0])}${l.slice(1).map(p => `<details class="rubd"><summary>看${esc(p.name)}的進度</summary>${schTable(p)}</details>`).join('')}<p class="note">模組 8 是延伸任務，不排在課堂裡，有興趣再做。要換裝置繼續做，下課前請先按上方的「資料」匯出備份。</p></section>` : ''; };
-const plaque = m => { const c = CFG.modules[m.n]; return `<dl class="plaque"><div><dt>課本單元</dt><dd>${esc(c.unit) || '待教師確認'}</dd></div><div><dt>課本印刷頁碼</dt><dd>${c.pages ? `第 ${esc(c.pages)} 頁` : '待教師確認'}</dd></div><div><dt>課本概念</dt><dd>${esc(c.concepts) || '待教師確認'}</dd></div><div><dt>延伸與跨領域</dt><dd>${esc(c.extra)}</dd></div>${CFG.schedule?.length ? `<div><dt>建議節次</dt><dd>${schOf(m.n) ? `${esc(schOf(m.n))}（以${esc(CFG.schedule[0].name)}安排）` : '延伸任務，不排在課堂裡'}</dd></div>` : ''}<div><dt>素養與課綱</dt><dd>${m.core}<details><summary>${m.codes.join('、')}</summary>${m.codes.map(k => `<p><b>${k}</b>　${CURR[k]}</p>`).join('')}<p class="note">標示 * 的內容，課綱建議在每科超過 2 學分時增加。</p></details></dd></div></dl>`; };
+const viewSch = () => { const l = (CFG.schedule || []).filter(p => schRows(p).length); return l.length ? `<section class="know"><h2>每節課做到哪裡？</h2><p>${CFG.hours ? `整份作業大約需要 <b>${esc(CFG.hours)}</b>。` : ''}下面是建議的進度，實際安排以老師上課說明為準。做得快可以往下走，做不完可以帶回家。</p><h4>${esc(l[0].name)}的進度</h4>${schTable(l[0])}${l.slice(1).map(p => `<details class="rubd"><summary>看${esc(p.name)}的進度</summary>${schTable(p)}</details>`).join('')}<p class="note">要換裝置繼續做，下課前請先按上方的「資料」匯出備份。</p></section>` : ''; };
+const plaque = m => { const c = CFG.modules[m.n]; return `<dl class="plaque"><div><dt>課本單元</dt><dd>${esc(c.unit) || '待教師確認'}</dd></div><div><dt>課本印刷頁碼</dt><dd>${c.pages ? `第 ${esc(c.pages)} 頁` : '待教師確認'}</dd></div><div><dt>課本概念</dt><dd>${esc(c.concepts) || '待教師確認'}</dd></div><div><dt>延伸與跨領域</dt><dd>${esc(c.extra)}</dd></div>${CFG.schedule?.length ? `<div><dt>建議節次</dt><dd>${schOf(m.n) ? `${esc(schOf(m.n))}（以${esc(CFG.schedule[0].name)}安排）` : '老師上課說明'}</dd></div>` : ''}<div><dt>素養與課綱</dt><dd>${m.core}<details><summary>${m.codes.join('、')}</summary>${m.codes.map(k => `<p><b>${k}</b>　${CURR[k]}</p>`).join('')}<p class="note">標示 * 的內容，課綱建議在每科超過 2 學分時增加。</p></details></dd></div></dl>`; };
 const four = m => `<ol class="four"><li><b>我要學什麼？</b>${m.learn}</li><li><b>我要做什麼？</b>${m.act}</li><li><b>我要完成什麼？</b>${m.make}</li><li><b>如果我不會？</b>按「卡住了？」旁邊的按鈕，會產生一段提示詞，讓 AI 一步一步教你。也可以問同學或老師。</li></ol>`;
 const pvNote = '<div class="pvw"><p><b>你正在「先看看」</b>　每一關都可以瀏覽和試用，但寫的內容不會儲存，關掉或重新整理就會消失。</p><button type="button" class="btn" data-a="begin">建立我的紀錄</button></div>';
 const viewMod = n => { const m = MODS[n - 1], c = CFG.modules[n];
-  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}${m.ext ? '（延伸）' : ''}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p>${m.ext ? '' : '<button type="button" class="btn exbtn" data-a="ex">看這一關的範例</button>'}</header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${ST.preview ? pvNote : ''}${BODY[n]()}${fbHtml(n)}
+  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p><button type="button" class="btn exbtn" data-a="ex">看這一關的範例</button></header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${ST.preview ? pvNote : ''}${BODY[n]()}${fbHtml(n)}
 <section class="chk"><h3>本關檢核</h3><ul id="chk"></ul></section>
-<nav class="pn" aria-label="上一關與下一關">${n > 1 ? `<a class="btn" href="#/m/${n - 1}">上一關：${MODS[n - 2].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}${n < 9 ? `<a class="btn pri" href="#/m/${n + 1}">下一關：${MODS[n].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}</nav></article>`; };
-const viewHome = () => `<section class="hero"><div class="ht"><p class="kick">${esc(CFG.school)}　${esc(CFG.course)}　${esc(CFG.teacher)}老師</p><h1 tabindex="-1">${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}<span lang="en">${esc(CFG.subtitleEn)}</span></p><p>你的人生，就像一件正在創作的藝術品。</p><p class="ask">你選擇什麼放進生命？<br>什麼應該放在最重要的位置？<br>什麼值得留下？<br>你希望自己的人生呈現什麼樣的風格？</p><p>今天，你將透過藝術與設計，創作屬於自己的美好人生。</p><div class="row"><button type="button" class="btn pri lgb" data-a="${ST?.preview ? 'begin' : 'start'}">${ST && !ST.preview ? `繼續創作（${esc(ST.name)}）` : '開始創作'}</button>${ST && !ST.preview ? '' : '<button type="button" class="btn lgb" data-a="look">先看看（不儲存）</button><button type="button" class="btn lgb" data-a="import">匯入備份</button>'}</div>${ST && !ST.preview ? '' : '<p class="note">不用建立紀錄，也可以先瀏覽全部九個模組。</p>'}</div><figure><img src="assets/img/hero.jpg" width="896" height="1120" alt="人物側面剪影裡有山丘、小路、打開的書、亮燈的房子、牽手的家人和並肩坐著的朋友，樹和飛鳥從頭頂伸向月亮。"><figcaption>主視覺由 AI 生成，為本課程示意</figcaption></figure></section>
-<section class="path"><h2>九個模組，一件作品</h2><p>照順序走，或隨時回頭修改都可以。每個人的速度不一樣，沒有關係。</p><ol class="mods">${MODS.map(m => { const r = tasksOf(m.n, 'req'), e = tasksOf(m.n, 'ext'); return `<li><a href="#/m/${m.n}"><span class="n">${m.n}</span><span class="mt"><b>${m.t}</b><small>${m.make}</small></span><span class="st ${ST && !ST.preview && modDone(m.n) ? 'ok' : ''}">${!ST || ST.preview ? (r.length ? `必做 ${r.length}` : '延伸') : modDone(m.n) ? '✓ 完成' : r.length ? `${doneN(r)} / ${r.length}` : `延伸 ${doneN(e)} / ${e.length}`}</span></a></li>`; }).join('')}</ol></section>
+<nav class="pn" aria-label="上一關與下一關">${n > 1 ? `<a class="btn" href="#/m/${n - 1}">上一關：${MODS[n - 2].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}${n < 8 ? `<a class="btn pri" href="#/m/${n + 1}">下一關：${MODS[n].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}</nav></article>`; };
+const viewHome = () => `<section class="hero"><div class="ht"><p class="kick">${esc(CFG.school)}　${esc(CFG.course)}　${esc(CFG.teacher)}老師</p><h1 tabindex="-1">${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}<span lang="en">${esc(CFG.subtitleEn)}</span></p><p>你的人生，就像一件正在創作的藝術品。</p><p class="ask">你選擇什麼放進生命？<br>什麼應該放在最重要的位置？<br>什麼值得留下？<br>你希望自己的人生呈現什麼樣的風格？</p><p>今天，你將透過藝術與設計，創作屬於自己的美好人生。</p><div class="row"><button type="button" class="btn pri lgb" data-a="${ST?.preview ? 'begin' : 'start'}">${ST && !ST.preview ? `繼續創作（${esc(ST.name)}）` : '開始創作'}</button>${ST && !ST.preview ? '' : '<button type="button" class="btn lgb" data-a="look">先看看（不儲存）</button><button type="button" class="btn lgb" data-a="import">匯入備份</button>'}</div>${ST && !ST.preview ? '' : '<p class="note">不用建立紀錄，也可以先瀏覽全部八個模組。</p>'}</div><figure><img src="assets/img/hero.jpg" width="896" height="1120" alt="人物側面剪影裡有山丘、小路、打開的書、亮燈的房子、牽手的家人和並肩坐著的朋友，樹和飛鳥從頭頂伸向月亮。"><figcaption>主視覺由 AI 生成，為本課程示意</figcaption></figure></section>
+<section class="path"><h2>八個模組，一件作品</h2><p>照順序走，或隨時回頭修改都可以。每個人的速度不一樣，沒有關係。</p><ol class="mods">${MODS.map(m => { const r = tasksOf(m.n, 'req'), e = tasksOf(m.n, 'ext'); return `<li><a href="#/m/${m.n}"><span class="n">${m.n}</span><span class="mt"><b>${m.t}</b><small>${m.make}</small></span><span class="st ${ST && !ST.preview && modDone(m.n) ? 'ok' : ''}">${!ST || ST.preview ? (r.length ? `必做 ${r.length}` : '延伸') : modDone(m.n) ? '✓ 完成' : r.length ? `${doneN(r)} / ${r.length}` : `延伸 ${doneN(e)} / ${e.length}`}</span></a></li>`; }).join('')}</ol></section>
 <section class="know exlink"><div><h2>做完會是什麼樣子？</h2><p>看一份從頭到尾完成的作品，包含每一關的回答和最後的 PDF。學生是虛構的。</p><a class="btn pri" href="#/example">看作品範例</a></div><img src="${EXAMPLE.img_sketch.url}" alt="${EXALT.sketch}" loading="lazy"><img src="${EXAMPLE['img_' + EXAMPLE.aiPick].url}" alt="${EXALT.art}" loading="lazy"></section>
 ${viewSch()}
 <section class="know"><h2>老師怎麼看你的作品</h2><p>評量看的是你的理解、想法、轉化、構圖、判斷和省思，不看 AI 圖有多華麗，也不看幸福輪的分數。完成率只是提醒你的進度，不是成績。</p><details class="rubd"><summary>打開五等第評量規準</summary><div class="tw"><table><thead><tr><th>面向</th>${[5, 4, 3, 2, 1].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${CFG.rubric.map(r => `<tr><th>${esc(r.name)}<br><small>${+r.weight}%</small></th>${r.levels.map(l => `<td>${esc(l)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>
@@ -153,7 +151,7 @@ const bar = () => { const b = $('#stu'); if (!ST) { b.innerHTML = '<button type=
   if (ST.preview) { b.innerHTML = '<span class="who pv"><b>先看看</b><small>不會儲存</small></span><button type="button" class="btn pri" data-a="begin">建立紀錄</button><button type="button" class="btn" data-a="quit">離開</button>'; $('#prog').hidden = true; return; }
   const r = tasksOf(0, 'req'), n = doneN(r), p = r.length ? Math.round(n / r.length * 100) : 0, e = tasksOf(0, 'ext');
   b.innerHTML = `<span class="who"><b>${esc(ST.name)}</b><small>${esc(ST.cls)} 班　${esc(ST.seat)} 號</small></span><button type="button" class="btn" data-a="data">資料</button><button type="button" class="btn" data-a="leave">換人</button>`;
-  $('#prog').hidden = false; $('#prog').innerHTML = `<div class="track" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="必做任務進度"><i style="width:${p}%"></i></div><span>${route ? `模組 ${route} / 9` : '首頁'}</span><span>必做 ${n} / ${r.length}</span><b>${p}%</b><span class="ex">延伸 ${doneN(e)} / ${e.length}</span><span id="saved"></span>`; stamp(); };
+  $('#prog').hidden = false; $('#prog').innerHTML = `<div class="track" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="必做任務進度"><i style="width:${p}%"></i></div><span>${route ? `模組 ${route} / 8` : '首頁'}</span><span>必做 ${n} / ${r.length}</span><b>${p}%</b><span class="ex">延伸 ${doneN(e)} / ${e.length}</span><span id="saved"></span>`; stamp(); };
 const nav = () => { $('#nav').innerHTML = `<a href="#/" ${route === 0 ? 'aria-current="page"' : ''}>首頁</a>` + MODS.map(m => `<a href="#/m/${m.n}" ${route === m.n ? 'aria-current="page"' : ''} title="${m.t}"><span>${ST && modDone(m.n) ? '✓' : m.n}</span>${m.t}</a>`).join(''); const c = $('#nav [aria-current]'); if (c) $('#nav').scrollLeft = c.offsetLeft - 80; };
 let barKey = '';
 const refresh = () => {
@@ -164,7 +162,7 @@ const refresh = () => {
   const c = $('#chk'); if (c) c.innerHTML = TASKS.filter(t => t.m === route && kind(t) !== 'off').map(t => { const ok = t.ok(D); return `<li class="${ok ? 'ok' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span><a href="#${t.id}" data-jump="${t.id}">${t.t}</a><small>${kind(t) === 'req' ? '必做' : '延伸'}・${ok ? '已完成' : '還沒完成'}</small></li>`; }).join('');
 };
 const showImgs = async () => { for (const e of $$('[data-img]')) { const s = e.dataset.img; if (s === '' || e.tagName === 'INPUT') continue; const u = await imgUrl(s); e.innerHTML = u ? `<img src="${u}" alt="${esc(SLOTN[s] || '')}" data-zoom>` : '<span>還沒有圖片</span>'; } $$('[data-delimg]').forEach(b => b.hidden = !D['img_' + b.dataset.delimg]); after.img?.(); };
-const SLOTN = { sketch: '我的手繪草圖', space: '我的空間草圖', room: 'AI 理想空間', ai1: 'AI 成果一', ai2: 'AI 成果二', ai3: 'AI 成果三', pano: '360 度全景' };
+const SLOTN = { sketch: '我的手繪草圖', space: '我的空間草圖', room: 'AI 理想空間', ai1: 'AI 成果一', ai2: 'AI 成果二', ai3: 'AI 成果三' };
 let after = {};
 
 const mount = {
@@ -182,20 +180,16 @@ const mount = {
     after.img = cmp; after.cmp = s => { show = s; cmp(); }; },
   7: async () => { const p = () => { const c = Array.isArray(D.pal) ? D.pal : PALS[0][1]; $('#room').innerHTML = roomSvg(c); $('#palc').innerHTML = c.map((x, i) => `<label>${PALN[i]}<input type="color" value="${hex(x)}" data-palc="${i}"><span>${hex(x)}</span></label>`).join('') + (Array.isArray(D.pal) ? '' : '<p class="note">選一組配色，或自己調整顏色。</p>'); }; p(); after.pal = p; after.room = () => { $('#room').innerHTML = roomSvg(D.pal); };
     const d = D.img_draft2 && await Store.file(D.img_draft2.id); if (route !== 7) return; live.push(Board($('#board2'), { w: 1250, h: 1000, guide: roomGuide(), name: '空間草圖', draft: d?.blob, onDraft: bl => putImg('draft2', bl), onUse: async (bl, w, h) => { if (await putImg('space', bl, { w, h })) { toast('已存成你的空間草圖。'); showImgs(); } } })); },
-  8: () => { let v = null, key = null; after.img = async () => {
-      const u = await imgUrl('video'); if (route !== 8) return; $('#vidbox').innerHTML = u ? `<video src="${u}" controls playsinline></video>` : '<span class="note">還沒有影片</span>';
-      const p = D.img_pano?.id || ''; if (p === key) return; key = p; if (v) { v.destroy(); v = null; } const box = $('#pano'); box.innerHTML = ''; box.className = ''; if (!p) return;
-      const pu = await imgUrl('pano'); await needPano(); if (route !== 8) return; box.className = 'pano'; v = pannellum.viewer(box, { type: 'equirectangular', panorama: pu, autoLoad: true, hfov: 100, orientationOnByDefault: false, strings: { loadingLabel: '載入中…', loadButtonLabel: '點一下載入全景', bylineLabel: '', noPanoramaError: '沒有全景圖', fileAccessError: '讀不到全景圖', malformedURLError: '網址格式不對', iOS8WebGLError: '這個瀏覽器不支援', genericWebGLError: '這台裝置不支援全景檢視', textureSizeError: '圖片太大，這台裝置無法顯示', unknownError: '發生未知的錯誤' } }); }; live.push({ destroy() { v?.destroy(); } }); },
-  9: () => { let t; after.pf = () => { clearTimeout(t); t = setTimeout(renderPreview, 900); }; renderPreview(); }
+  8: () => { let t; after.pf = () => { clearTimeout(t); t = setTimeout(renderPreview, 900); }; renderPreview(); }
 };
 const symline = () => { const e = $('#symline'); if (!e) return; const t = topSyms(D); e.innerHTML = t.length ? `<b>你的符號</b>${t.map(s => `<span>${esc(s.v)}：${esc(s.obj)}</span>`).join('')}` : '<b>還沒有符號</b><a href="#/m/4">先去模組 4 找符號</a>'; };
-let panoP; const needPano = () => panoP || (panoP = new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/vendor/pannellum/pannellum.css'; const s = document.createElement('script'); s.src = 'assets/vendor/pannellum/pannellum.js'; s.onload = ok; s.onerror = no; document.head.append(l, s); }));
 const grow = () => $$('textarea').forEach(t => { if (CSS.supports('field-sizing', 'content')) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; });
 
 const go = async () => {
   $$('dialog[open]').forEach(d => d.dispatchEvent(new Event('cancel', { cancelable: true })));
   const old = live; live = []; after = {}; await Promise.all(old.map(x => x.flush?.())); old.forEach(x => x.destroy?.()); await flush();
-  const h = location.hash, m = h.match(/^#\/m\/([1-9])$/);
+  if (location.hash === '#/m/9') history.replaceState(null, '', '#/m/8'); /* 舊書籤 */
+  const h = location.hash, m = h.match(/^#\/m\/([1-8])$/);
   if (m && !ST) { route = 0; renderHome(); const ok = await chooser(); if (ok) go(); else location.hash = '#/'; return; }
   route = m ? +m[1] : h === '#/teacher' ? -1 : 0; barKey = '';
   if (route > 0) { $('#main').innerHTML = viewMod(route); bar(); nav(); mount[route]?.(); refresh(); showImgs(); grow(); }
@@ -267,7 +261,7 @@ const openHelp = (key, mode) => dialog({ title: HMODES[mode][0], wide: true, bod
 /* ---------- 事件 ---------- */
 const ACT = {
   ex: () => openEx(route),
-  start: async () => { if (!ST && !await chooser()) return; const n = MODS.find(m => !m.ext && !modDone(m.n)); location.hash = `#/m/${n ? n.n : 9}`; if (route === 0) go(); },
+  start: async () => { if (!ST && !await chooser()) return; const n = MODS.find(m => !modDone(m.n)); location.hash = `#/m/${n ? n.n : 8}`; if (route === 0) go(); },
   look: async () => { if (!ST) await enter(newPreview()); location.hash = '#/m/1'; },
   begin: async () => { await Promise.all(live.map(x => x.flush?.())); if (!await chooser()) return; if (route > 0) return go(); ACT.start(); },
   quit: async () => { if (ST.touched && !await confirmBox('離開「先看看」？', '剛才試寫的內容不會保留。想留下來，請選「建立紀錄」。', '離開')) return; await leave(); location.hash = '#/'; go(); },
@@ -290,7 +284,6 @@ document.addEventListener('click', async e => {
   if (d.help) openHelp(d.help, +d.mode);
   if (d.pair) { set('pair', { ...(D.pair || {}), [d.pair]: d.v }); after.pair(); }
   if (d.fill) { $('#' + d.fill).value = d.v; set(d.fill, d.v); }
-  if (d.move) { const [a, b] = d.move.split('，'); for (const [k, v] of [['v_move', a], ['v_mean', b.replace('象徵', '')], ['v_el', a.slice(0, 2)]]) if (!val(D, k)) { set(k, v); $('#' + k).value = v; } toast('已填入空白的欄位，可以再修改。'); }
   if (d.copy) { if (!D[d.copy]) return toast('先按「重新產生」。'); copyText(D[d.copy]); }
   if (d.regen) { const n = PGEN[d.regen](D); if (D[d.regen] && D[d.regen] !== n && !await confirmBox('重新產生提示詞？', '你對提示詞做的修改會被新的內容取代。前面各關的回答不受影響。', '重新產生')) return; set(d.regen, n); $('#' + d.regen).value = n; grow(); toast('已依照最新的回答產生。'); }
   if (d.delimg && await confirmBox('刪除這個檔案？', '會從這台裝置移除，無法復原。', '刪除', true)) { await delImg(d.delimg); showImgs(); after.pf?.(); }
@@ -316,8 +309,6 @@ document.addEventListener('change', async e => {
   if (t.type !== 'file' || !t.files[0]) return; const f = t.files[0]; t.value = '';
   try {
     if (d.up) { const s = await shrink(f); if (await putImg(d.up, s.blob, { w: s.w, h: s.h, name: f.name })) { if (/^ai/.test(d.up) && !D.aiPick) toast('已儲存。記得選出最符合理念的一張。'); else toast('已儲存圖片。'); showImgs(); } }
-    if ('uppano' in d) { const s = await shrink(f, 4096); if (Math.abs(s.ow / s.oh - 2) > .02) return toast(`這張圖的比例是 ${(s.ow / s.oh).toFixed(2)}:1，不是 2:1，不能當成 360 度全景。`); if (await putImg('pano', s.blob, { w: s.w, h: s.h, name: f.name })) { toast('已儲存。轉一圈，檢查左右接縫是否連續。'); showImgs(); } }
-    if ('upvid' in d) { if (!/^video\//.test(f.type)) return toast('請選擇影片檔。'); if (f.size > 41943040) return toast('影片超過 40 MB。請先壓縮，或改貼影片連結。'); if (await putImg('video', f, { name: f.name })) { toast('已儲存影片。'); showImgs(); } }
   } catch (x) { toast(x.message); }
 });
 

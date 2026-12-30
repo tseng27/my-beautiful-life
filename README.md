@@ -31,9 +31,9 @@ Settings → Pages → Source 選 **Deploy from a branch** → Branch 選 **main
 
 ## 學生資料
 
-- 回答、草圖、圖片和影片只存在學生當下使用的瀏覽器（IndexedDB），不會上傳，老師也看不到。
+- 回答、草圖和圖片只存在學生當下使用的瀏覽器（IndexedDB），不會上傳，老師也看不到。
 - 清除瀏覽器資料、無痕模式或換裝置，紀錄就會不見。請學生下課前匯出備份。
-- 「先看看（不儲存）」不用建立紀錄就能瀏覽九個模組。試寫的內容只放在記憶體，重新整理或離開就消失；按「建立紀錄」時可以選擇帶入。
+- 「先看看（不儲存）」不用建立紀錄就能瀏覽八個模組。試寫的內容只放在記憶體，重新整理或離開就消失；按「建立紀錄」時可以選擇帶入。
 - PIN 碼只是門鎖，不會加密本機資料。有設密碼的備份檔使用 AES-GCM 加密。
 - 請不要把學生資料、照片、密碼或 API 金鑰放進這個公開的儲存庫。
 
@@ -42,4 +42,4 @@ Settings → Pages → Source 選 **Deploy from a branch** → Branch 選 **main
 - `assets/img/` 的四張插圖由 AI（Magnific）生成，供課堂示意。其他圖示為本網站自繪。課本作品圖片沒有放進網站。
 - 課綱條文：國家教育研究院《十二年國民基本教育課程綱要 藝術領域》。
 - PERMA：賓州大學正向心理學中心。八面向：Swarbrick 的八面向版本（羅格斯大學介紹頁）。
-- [Pannellum](https://pannellum.org/)（MIT）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）。
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）。
