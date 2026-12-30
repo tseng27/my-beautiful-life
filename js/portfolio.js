@@ -65,7 +65,7 @@ const paginate = async box => {
   /* 封面 */
   const cover = document.createElement('div'); cover.className = 'sheet cover';
   const ci = priv('sketch') ? (await imgUrl(D.aiPick || '')) || (await imgUrl('sketch')) : '';
-  cover.innerHTML = `<header><span>${esc(CFG.school)}</span><span>${esc(CFG.course)}　學習歷程檔案</span></header><h1>${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}　<span lang="en">${esc(CFG.subtitleEn)}</span></p><figure>${ci ? `<img src="${ci}" alt="最終作品">` : `<div class="none">最終作品${priv('sketch') ? EMPTY : '未公開'}</div>`}</figure><blockquote>${esc(val(D, 'm_motto')) || EMPTY}</blockquote><footer>${priv('name') ? `<span>${esc(ST.name)}</span><span>${esc(ST.cls)} 班 ${esc(ST.seat)} 號</span>` : '<span>作者未公開</span>'}<span>${new Date().toLocaleDateString('zh-TW')}</span><span>指導　${esc(CFG.teacher)}老師</span></footer>`;
+  cover.innerHTML = `<header><span>${esc(CFG.school)}</span><span>${esc(CFG.course)}　學習歷程檔案</span></header><h1>${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}　<span lang="en">${esc(CFG.subtitleEn)}</span></p><figure>${ci ? `<img src="${ci}" alt="最終作品">` : `<div class="none">最終作品${priv('sketch') ? EMPTY : '未公開'}</div>`}</figure><blockquote>${esc(val(D, 'm_motto')) || EMPTY}</blockquote><footer>${ST.example ? '<span>範例（虛構學生，請勿照抄）</span>' : priv('name') ? `<span>${esc(ST.name)}</span><span>${esc(ST.cls)} 班 ${esc(ST.seat)} 號</span>` : '<span>作者未公開</span>'}<span>${new Date().toLocaleDateString('zh-TW')}</span><span>指導　${esc(CFG.teacher)}老師</span></footer>`;
   box.append(cover);
   let body;
   const page = () => { const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div class="body"></div><div class="foot"></div>'; box.append(s); sheets.push(s); body = s.firstChild; };
@@ -90,7 +90,7 @@ const paginate = async box => {
     const back = []; while (body.lastChild && /b-[hs]\b/.test(body.lastChild.className) && body.childElementCount > 1) { back.unshift(body.lastChild); body.lastChild.remove(); }
     page(); back.forEach(x => body.append(x)); queue.unshift(b);
   }
-  sheets.forEach((s, i) => s.lastChild.innerHTML = `<span>${esc(CFG.subtitle)}</span><span>${priv('name') ? esc(ST.name) : ''}</span><span>${i + 2} / ${sheets.length + 1}</span>`);
+  sheets.forEach((s, i) => s.lastChild.innerHTML = `<span>${esc(CFG.subtitle)}</span><span>${ST.example ? '範例（虛構學生，請勿照抄）' : priv('name') ? esc(ST.name) : ''}</span><span>${i + 2} / ${sheets.length + 1}</span>`);
   await imgs(cover);
 };
 let pfRun = 0;

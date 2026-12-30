@@ -23,7 +23,7 @@ addEventListener('pagehide', () => { live.forEach(x => x.flush?.()); flush(); })
 
 /* 圖片：檔案存在 files，紀錄裡只放識別碼。先存新檔、再改紀錄、最後刪舊檔 */
 const urls = new Map();
-const imgUrl = async slot => { const m = D['img_' + slot]; if (!m) return ''; if (urls.has(m.id)) return urls.get(m.id); const f = await Store.file(m.id); if (!f) return ''; const u = URL.createObjectURL(f.blob); urls.set(m.id, u); return u; };
+const imgUrl = async slot => { const m = D['img_' + slot]; if (!m) return ''; if (m.url) return m.url; if (urls.has(m.id)) return urls.get(m.id); const f = await Store.file(m.id); if (!f) return ''; const u = URL.createObjectURL(f.blob); urls.set(m.id, u); return u; };
 const dropUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
 const putImg = async (slot, blob, meta = {}) => {
   if (!ST) return false;
@@ -138,11 +138,12 @@ const plaque = m => { const c = CFG.modules[m.n]; return `<dl class="plaque"><di
 const four = m => `<ol class="four"><li><b>我要學什麼？</b>${m.learn}</li><li><b>我要做什麼？</b>${m.act}</li><li><b>我要完成什麼？</b>${m.make}</li><li><b>如果我不會？</b>按「卡住了？」旁邊的按鈕，會產生一段提示詞，讓 AI 一步一步教你。也可以問同學或老師。</li></ol>`;
 const pvNote = '<div class="pvw"><p><b>你正在「先看看」</b>　每一關都可以瀏覽和試用，但寫的內容不會儲存，關掉或重新整理就會消失。</p><button type="button" class="btn" data-a="begin">建立我的紀錄</button></div>';
 const viewMod = n => { const m = MODS[n - 1], c = CFG.modules[n];
-  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}${m.ext ? '（延伸）' : ''}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p></header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${ST.preview ? pvNote : ''}${BODY[n]()}${fbHtml(n)}
+  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}${m.ext ? '（延伸）' : ''}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p>${m.ext ? '' : '<button type="button" class="btn exbtn" data-a="ex">看這一關的範例</button>'}</header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${ST.preview ? pvNote : ''}${BODY[n]()}${fbHtml(n)}
 <section class="chk"><h3>本關檢核</h3><ul id="chk"></ul></section>
 <nav class="pn" aria-label="上一關與下一關">${n > 1 ? `<a class="btn" href="#/m/${n - 1}">上一關：${MODS[n - 2].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}${n < 9 ? `<a class="btn pri" href="#/m/${n + 1}">下一關：${MODS[n].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}</nav></article>`; };
 const viewHome = () => `<section class="hero"><div class="ht"><p class="kick">${esc(CFG.school)}　${esc(CFG.course)}　${esc(CFG.teacher)}老師</p><h1 tabindex="-1">${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}<span lang="en">${esc(CFG.subtitleEn)}</span></p><p>你的人生，就像一件正在創作的藝術品。</p><p class="ask">你選擇什麼放進生命？<br>什麼應該放在最重要的位置？<br>什麼值得留下？<br>你希望自己的人生呈現什麼樣的風格？</p><p>今天，你將透過藝術與設計，創作屬於自己的美好人生。</p><div class="row"><button type="button" class="btn pri lgb" data-a="${ST?.preview ? 'begin' : 'start'}">${ST && !ST.preview ? `繼續創作（${esc(ST.name)}）` : '開始創作'}</button>${ST && !ST.preview ? '' : '<button type="button" class="btn lgb" data-a="look">先看看（不儲存）</button><button type="button" class="btn lgb" data-a="import">匯入備份</button>'}</div>${ST && !ST.preview ? '' : '<p class="note">不用建立紀錄，也可以先瀏覽全部九個模組。</p>'}</div><figure><img src="assets/img/hero.jpg" width="896" height="1120" alt="人物側面剪影裡有山丘、小路、打開的書、亮燈的房子、牽手的家人和並肩坐著的朋友，樹和飛鳥從頭頂伸向月亮。"><figcaption>主視覺由 AI 生成，為本課程示意</figcaption></figure></section>
 <section class="path"><h2>九個模組，一件作品</h2><p>照順序走，或隨時回頭修改都可以。每個人的速度不一樣，沒有關係。</p><ol class="mods">${MODS.map(m => { const r = tasksOf(m.n, 'req'), e = tasksOf(m.n, 'ext'); return `<li><a href="#/m/${m.n}"><span class="n">${m.n}</span><span class="mt"><b>${m.t}</b><small>${m.make}</small></span><span class="st ${ST && !ST.preview && modDone(m.n) ? 'ok' : ''}">${!ST || ST.preview ? (r.length ? `必做 ${r.length}` : '延伸') : modDone(m.n) ? '✓ 完成' : r.length ? `${doneN(r)} / ${r.length}` : `延伸 ${doneN(e)} / ${e.length}`}</span></a></li>`; }).join('')}</ol></section>
+<section class="know exlink"><div><h2>做完會是什麼樣子？</h2><p>看一份從頭到尾完成的作品，包含每一關的回答和最後的 PDF。學生是虛構的。</p><a class="btn pri" href="#/example">看作品範例</a></div><img src="${EXAMPLE.img_sketch.url}" alt="${EXALT.sketch}" loading="lazy"><img src="${EXAMPLE['img_' + EXAMPLE.aiPick].url}" alt="${EXALT.art}" loading="lazy"></section>
 ${viewSch()}
 <section class="know"><h2>老師怎麼看你的作品</h2><p>評量看的是你的理解、想法、轉化、構圖、判斷和省思，不看 AI 圖有多華麗，也不看幸福輪的分數。完成率只是提醒你的進度，不是成績。</p><details class="rubd"><summary>打開五等第評量規準</summary><div class="tw"><table><thead><tr><th>面向</th>${[5, 4, 3, 2, 1].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${CFG.rubric.map(r => `<tr><th>${esc(r.name)}<br><small>${+r.weight}%</small></th>${r.levels.map(l => `<td>${esc(l)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>
 <section class="know"><h2>你的資料在哪裡？</h2><div class="cols2"><p>你寫的字和上傳的圖，只存在<b>這台裝置的這個瀏覽器</b>。老師看不到，也不會傳到網路上。</p><p>清除瀏覽器資料、使用無痕模式或換一台裝置，紀錄就會不見。每次下課前，請按上方的「資料」匯出備份。</p></div></section>`;
@@ -198,9 +199,9 @@ const go = async () => {
   if (m && !ST) { route = 0; renderHome(); const ok = await chooser(); if (ok) go(); else location.hash = '#/'; return; }
   route = m ? +m[1] : h === '#/teacher' ? -1 : 0; barKey = '';
   if (route > 0) { $('#main').innerHTML = viewMod(route); bar(); nav(); mount[route]?.(); refresh(); showImgs(); grow(); }
-  else if (route === -1) { bar(); nav(); teacherView(); } else renderHome();
+  else if (route === -1) { bar(); nav(); teacherView(); } else if (h === '#/example') { route = -2; bar(); nav(); $('#main').innerHTML = await exView(); } else renderHome();
   scrollTo(0, 0); $('#main h1')?.focus({ preventScroll: true });
-  document.title = (route > 0 ? MODS[route - 1].t + '｜' : route === -1 ? '教師設定｜' : '') + CFG.courseName;
+  document.title = (route > 0 ? MODS[route - 1].t + '｜' : route === -1 ? '教師設定｜' : route === -2 ? '作品範例｜' : '') + CFG.courseName;
 };
 const renderHome = () => { $('#main').innerHTML = viewHome(); bar(); nav(); };
 addEventListener('hashchange', () => { if (/^#(\/|$)/.test(location.hash) || !location.hash) go(); });
@@ -265,6 +266,7 @@ const openHelp = (key, mode) => dialog({ title: HMODES[mode][0], wide: true, bod
 
 /* ---------- 事件 ---------- */
 const ACT = {
+  ex: () => openEx(route),
   start: async () => { if (!ST && !await chooser()) return; const n = MODS.find(m => !m.ext && !modDone(m.n)); location.hash = `#/m/${n ? n.n : 9}`; if (route === 0) go(); },
   look: async () => { if (!ST) await enter(newPreview()); location.hash = '#/m/1'; },
   begin: async () => { await Promise.all(live.map(x => x.flush?.())); if (!await chooser()) return; if (route > 0) return go(); ACT.start(); },
