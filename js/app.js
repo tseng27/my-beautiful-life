@@ -49,6 +49,7 @@ const promptBox = (k, title, note) => `<div class="pbox"><div class="pbh"><label
 const tools = () => CFG.aiTools.filter(t => safeUrl(t.url)).map(t => `<a class="btn" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">開啟 ${esc(t.name)}</a>`).join('');
 const PGEN = { pr_zh: imagePromptZh, pr_en: imagePromptEn, pr_room: roomPrompt, pr_video: videoPrompt, pr_pano: panoPrompt, pr_sym: symPrompt };
 
+const pic = (f, alt) => `<img class="pic" src="assets/img/${f}.jpg" alt="${esc(alt)}" width="720" height="480" loading="lazy" data-zoom>`;
 const video = () => { const u = safeUrl(CFG.videoUrl), yt = u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/), qi = safeUrl(CFG.qrImage);
   if (!u) return `<div class="novid"><b>影片還沒有設定</b><p>老師提供正式網址後，影片和 QR Code 會出現在這裡。你可以先讀下面的故事大意，再操作罐子。</p><p class="note">老師：請到 <a href="#/teacher">教師設定</a> 填入影片網址。</p></div>`;
   return `<div class="vid"><div>${yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="${esc(CFG.videoTitle)}" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<p><b>${esc(CFG.videoTitle)}</b></p>`}<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">在新分頁觀看影片</a></div><figure class="qr">${qi ? `<img src="${esc(qi)}" alt="影片 QR Code">` : qrSvg(u)}<figcaption>用手機掃描觀看</figcaption></figure></div>`; };
@@ -62,9 +63,9 @@ ${task('t1c', '回到你自己的人生', qs('j_why', 'j_first', 'j_time'), 'h1c
 ${know('人生和構圖，都在做選擇', `<div class="pairs"><p><b>選擇</b>放什麼進罐子，就像決定畫面裡有什麼。</p><p><b>取捨</b>不放什麼，也是一種決定。</p><p><b>順序</b>先放重要的，再用小東西填滿縫隙。</p><p><b>主從</b>主角清楚，其他元素才有自己的位置。</p></div>`)}`,
 
   2: () => `${know('罐子為什麼可以代表人生？', `<p class="lead">罐子原本只是罐子，高爾夫球原本只是球。是人透過聯想、比喻和象徵，給了它們新的意思。國文課和美術課都在練習這件事。</p>
-<h4>文字裡的六種修辭</h4><div class="cards six">${RHET.map(r => `<article><h5>${r[0]}</h5><p>${r[1]}</p><p class="ex">文字　${r[2]}</p><p class="ex">畫面　${r[3]}</p></article>`).join('')}</div>
+<h4>文字裡的六種修辭</h4><div class="cards six">${RHET.map((r, i) => `<article>${pic(RHIMG[i], r[3])}<div><h5>${r[0]}</h5><p>${r[1]}</p><p class="ex">文字　${r[2]}</p><p class="ex">畫面　${r[3]}</p></div></article>`).join('')}</div>
 <p class="note">文學修辭和視覺表達的思考方式很像，但不能一對一對應。上面的「畫面」只是其中一種可能。</p>
-<h4>畫面裡的五種手法</h4><dl class="defs">${PAIRS.map(p => `<div><dt>${p[1]}</dt><dd>${p[2]}</dd></div>`).join('')}</dl>`, 'k2')}
+<h4>畫面裡的五種手法</h4><div class="cards six">${METH.map(p => `<article>${pic(p[2], p[3])}<div><h5>${p[0]}</h5><p>${p[1]}</p><p class="ex">畫面　${p[3]}</p></div></article>`).join('')}</div><p class="note">點一下圖片可以放大。以上插圖由 AI 生成，供課堂示意，不是課本作品。</p>`, 'k2')}
 ${know('同一個概念，兩種說法', `<div class="tri">${TRI.map(t => `<figure><img src="assets/img/${t[0]}.jpg" alt="${t[3]}" loading="lazy" width="1248" height="832"><figcaption><b>${t[1]}</b><span>文字　${t[2]}</span><span>畫面　${t[3]}</span></figcaption></figure>`).join('')}</div><p class="note">三張圖由 AI 生成，供課堂示意，不是課本作品。</p>`)}
 ${task('t2a', '配對：這個畫面用了哪一種手法？', `<div class="match">${PAIRS.map((p, i) => `<div class="mrow"><p>${i + 1}. ${p[0]}</p><div class="opts" role="group" aria-label="第 ${i + 1} 題">${ART5.map(a => `<button type="button" class="opt" data-pair="${i}" data-v="${a}">${a}</button>`).join('')}</div><p class="fb" data-fb="${i}" aria-live="polite"></p></div>`).join('')}</div>`)}
 ${task('t2b', '翻開課本，觀察一件作品', `<p>請翻開課本看原作。這裡只列出作品資料，因為著作權的關係不放圖片。</p><div class="works" role="radiogroup" aria-label="選擇作品">${WORKS.map(w => `<label class="work"><input type="radio" name="o_work" data-r="o_work" value="${esc(w[0])}" ${D.o_work === w[0] ? 'checked' : ''}><span><b>${w[0]}</b><small>${w[1]}　${w[2]}</small><em>${w[3]}</em></span></label>`).join('')}</div>${qs('o_change', 'o_combine', 'o_real')}`, 'h2b')}
