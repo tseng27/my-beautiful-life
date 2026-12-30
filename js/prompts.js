@@ -3,6 +3,7 @@ const labelOf = k => k === 'o_work' ? '我觀察的作品' : k === 'c_concept' ?
 const answersText = (d, keys) => keys.map(k => {
   if (k === 'syms') return (d.syms || []).filter(s => s.v || s.obj).map((s, i) => `第 ${i + 1} 組${s.top ? '（我選為最重要）' : ''}：` + SYF.filter(f => String(s[f[0]] || '').trim()).map(f => `${f[1]}：${s[f[0]].trim()}`).join('；')).join('\n');
   if (k === 'frame') return d.frame ? `我選的外框：${FRAMES[d.frame]?.[0]}` : '';
+  if (/^pal[AB]?$/.test(k)) return Array.isArray(d[k]) ? `${k === 'pal' ? '我現在的配色' : `方案 ${k[3]}`}：${palText({ pal: d[k] })}` : '';
   return val(d, k) ? `${labelOf(k)}\n→ ${val(d, k)}` : '';
 }).filter(Boolean).join('\n');
 const HMODES = [['我看不懂，請 AI 教我', '我看不懂這個概念，請先從最簡單的地方開始教我。'], ['給我一個例子', '請先給我一個和高中生活有關的例子，例子不要和我的作業答案一樣。'], ['一步一步引導我', '請把這個任務拆成幾個小步驟，一次只帶我做一步。'], ['協助我整理自己的想法', '我已經有一些想法，但是很亂。請用提問幫我整理，不要加入我沒說過的內容。'], ['協助我改進回答', '請先說出我的回答哪裡寫得清楚，再指出一個可以更具體的地方，讓我自己修改。']];
@@ -83,7 +84,7 @@ const PALN = ['牆面', '地板', '家具', '點綴'];
 const palText = d => Array.isArray(d.pal) ? d.pal.map((c, i) => `${PALN[i]} ${c}`).join('、') : '';
 const roomPrompt = d => `請以我附上的空間草圖為主要參考，畫一張室內設計圖。如果你沒有看到草圖，請先提醒我附上，不要先畫。
 
-${line('空間名稱', val(d, 'r_name'))}${line('主要使用者', val(d, 'r_user'))}${line('希望進行的活動', val(d, 'r_act'))}${line('重要人生價值', val(d, 'r_value') || topSyms(d).map(s => s.v).join('、'))}${line('我的視覺符號', topSyms(d).map(s => `${s.v.trim()}＝${s.obj.trim()}`).join('；'))}${line('空間功能', val(d, 'r_func'))}${line('家具', val(d, 'r_furn'))}${line('色彩', palText(d))}${line('材質', val(d, 'r_mat'))}${line('自然光', val(d, 'r_sun'))}${line('人工照明', val(d, 'r_lamp'))}${line('植物', val(d, 'r_plant'))}${line('藝術作品', val(d, 'r_art'))}${line('整體風格', val(d, 'r_style'))}
+${line('空間名稱', val(d, 'r_name'))}${line('主要使用者', val(d, 'r_user'))}${line('希望進行的活動', val(d, 'r_act'))}${line('重要人生價值', val(d, 'r_value') || topSyms(d).map(s => s.v).join('、'))}${line('我的視覺符號', topSyms(d).map(s => `${s.v.trim()}＝${s.obj.trim()}`).join('；'))}${line('空間功能', val(d, 'r_func'))}${line('家具', val(d, 'r_furn'))}${line('色彩', palText(d))}${line('配色想給人的感覺', val(d, 'p_feel'))}${line('材質', val(d, 'r_mat'))}${line('自然光', val(d, 'r_sun'))}${line('人工照明', val(d, 'r_lamp'))}${line('植物', val(d, 'r_plant'))}${line('藝術作品', val(d, 'r_art'))}${line('整體風格', val(d, 'r_style'))}
 必須遵守：
 1. 保留草圖上門窗、家具的位置和大小關係。
 2. 用空間、光線和物件表達我的人生價值，不要只是變得豪華。

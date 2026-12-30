@@ -18,6 +18,7 @@
 .cover figure{position:absolute;left:20mm;right:20mm;top:80mm;height:136mm;margin:0;display:flex;justify-content:flex-start}.cover figure img{max-width:100%;max-height:100%;width:auto;object-fit:contain;object-position:left top}.cover .none{width:108mm;height:100%}
 .cover blockquote{position:absolute;left:20mm;right:20mm;top:223mm;height:42mm;overflow:hidden;font:700 16pt/1.6 var(--serif)}
 .cover footer{position:absolute;left:20mm;right:20mm;bottom:14mm;display:flex;gap:9mm;font-size:10.5pt;border-top:.5mm solid #2b2e2c;padding-top:3mm}
+.b-pal2{display:grid;grid-template-columns:1fr 1fr;gap:7mm;padding:2mm 0 3mm}.b-pal2 svg{width:100%;height:auto;border:.2mm solid #d6d1c3}.b-pal2 figure{margin:0}.b-pal2 figcaption{font-size:8.8pt;color:#575b55;padding-top:1mm;text-align:center}
 #measure{position:absolute;left:-9999px;top:0;width:210mm;visibility:hidden;height:0;overflow:hidden}
 #printRoot{display:none}
 .pfview{display:grid;gap:18px;justify-content:center;background:#dcd7c9;padding:18px;max-height:85vh;overflow:auto;border-radius:var(--r)}.pfview .sheet{zoom:.82;box-shadow:0 2px 14px #0002}

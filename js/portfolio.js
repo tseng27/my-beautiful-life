@@ -32,7 +32,8 @@ const buildBlocks = async () => {
   const rest = [1, 2, 3].map(i => 'ai' + i).filter(s => s !== D.aiPick && D['img_' + s]); if (D.aiPick && rest.length) await pics(rest.map(s => [s, '沒有選的成果']), 62);
   S('手繪與 AI 成果的比較');['a_keep', 'a_change', 'a_like', 'a_dislike', 'a_pick', 'a_next'].forEach(k => A(k));
   if (priv('prompt')) { S('使用的提示詞'); T('中文提示詞', val(D, 'pr_zh')); }
-  H(6, '理想生活空間', 'A place for my life'); if (Array.isArray(D.pal)) B.push({ t: 'pal' });
+  H(6, '理想生活空間', 'A place for my life'); if (Array.isArray(D.pal)) B.push({ t: 'pal' }); else T('配色', '');
+  A('p_feel'); if (Array.isArray(D.palA) && Array.isArray(D.palB)) B.push({ t: 'pal2' }); A('p_cmp'); A('p_why');
   RCORE.forEach(k => A(k));['r_furn', 'r_mat', 'r_sun', 'r_lamp', 'r_plant', 'r_art'].forEach(k => A(k, null, false));
   await pics([['space', '空間草圖', true], ['room', 'AI 生成的空間', true]], 80); S('空間設計理念'); A('k_trend'); A('k_fit'); A('k_unity', null, false); A('k_feel', null, false); A('r_echo');
   H(7, '學習省思', 'Reflection');['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach(k => A(k)); A('x_peer', null, false);
@@ -51,6 +52,7 @@ const blockEl = b => {
   if (b.t === 'pics') { e.classList.add('n' + b.p.length); e.innerHTML = b.p.map(p => `<figure>${p.u ? `<img src="${p.u}" alt="${esc(p.cap)}" style="max-height:${b.h}mm">` : `<div class="none">${EMPTY}</div>`}<figcaption>${esc(p.cap)}</figcaption></figure>`).join(''); }
   if (b.t === 'wheel') e.innerHTML = `<div>${wheelSvg(D.wheel)}</div><table><thead><tr><th>面向</th><th>目前</th><th>理想</th><th>差距</th></tr></thead><tbody>${b.rows.map(([d, v]) => `<tr><td>${d[1]}</td><td>${v.c || '–'}</td><td>${v.i || '–'}</td><td>${v.c && v.i ? (v.i - v.c > 0 ? '+' : '') + (v.i - v.c) : '–'}</td></tr>`).join('')}</tbody></table>`;
   if (b.t === 'sym') e.innerHTML = `<h4>${b.s.top ? '★ ' : ''}${esc(b.s.v || '（未命名）')}</h4><dl>${SYF.slice(1).filter(f => String(b.s[f[0]] || '').trim()).map(f => `<div><dt>${f[1]}</dt><dd>${esc(b.s[f[0]])}</dd></div>`).join('')}</dl>`;
+  if (b.t === 'pal2') e.innerHTML = ['A', 'B'].map(k => `<figure>${roomSvg(D['pal' + k])}<figcaption>方案 ${k}${(D.pal || []).join() === D['pal' + k].join() ? '（我的選擇）' : ''}</figcaption></figure>`).join('');
   if (b.t === 'pal') e.innerHTML = `<div>${roomSvg(D.pal)}</div><ul>${D.pal.map((c, i) => `<li><i style="background:${hex(c)}"></i>${PALN[i]}<small>${hex(c)}</small></li>`).join('')}</ul>`;
   return e;
 };
