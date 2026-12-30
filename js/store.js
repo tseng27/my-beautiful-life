@@ -52,6 +52,9 @@ const Store = (() => {
     });
   };
 
+  /* 「先看看」：紀錄與檔案只放在記憶體，不寫入 IndexedDB */
+  const PV = 'preview', pvf = new Map(), clearPreview = () => pvf.clear();
+
   /* ---------- 加密 ---------- */
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -97,5 +100,11 @@ const Store = (() => {
     for (const k in data) if (k.startsWith('img_') && data[k] && map[data[k].id]) data[k].id = map[data[k].id];
     return { student: { ...b.student, id: sid, data }, files };
   };
-  return { open, uid, students: () => all('students'), student: id => get('students', id), putStudent: s => put('students', s), patch, file: id => get('files', id), putFile: f => put('files', f), delFile, filesOf, delStudent, restore, exportStudent, parseBackup, reId, pinHash, pinOk, isMemory: () => !!mem };
+  return { open, uid, PV, clearPreview, students: () => all('students'), student: id => get('students', id), putStudent: s => put('students', s),
+    patch: (id, c, m) => id === PV ? Promise.resolve() : patch(id, c, m),
+    file: id => pvf.has(id) ? Promise.resolve(pvf.get(id)) : get('files', id),
+    putFile: f => f.sid === PV ? (pvf.set(f.id, f), Promise.resolve()) : put('files', f),
+    delFile: id => pvf.delete(id) ? Promise.resolve() : delFile(id),
+    filesOf: sid => sid === PV ? Promise.resolve([...pvf.values()]) : filesOf(sid),
+    delStudent, restore, exportStudent, parseBackup, reId, pinHash, pinOk, isMemory: () => !!mem };
 })();

@@ -11,14 +11,14 @@ const doneN = l => l.filter(t => t.ok(D)).length;
 const modDone = m => { const l = tasksOf(m, 'req'); return l.length ? l.every(t => t.ok(D)) : tasksOf(m, 'ext').some(t => t.ok(D)); };
 
 /* ---------- 儲存 ---------- */
-const stamp = () => { const e = $('#saved'); if (!e || !ST) return; const t = new Date(ST.updated); e.textContent = `已儲存 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`; e.classList.remove('bad'); };
+const stamp = () => { const e = $('#saved'); if (!e || !ST) return; if (ST.preview) { e.textContent = '不會儲存'; return; } const t = new Date(ST.updated); e.textContent = `已儲存 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`; e.classList.remove('bad'); };
 const flush = () => {
   clearTimeout(saveT); if (!ST || !Object.keys(dirty).length) return saving;
   const c = dirty, id = ST.id; dirty = {};
   saving = saving.then(() => Store.patch(id, c)).then(() => { if (ST?.id === id) { ST.updated = Date.now(); stamp(); } }).catch(() => { if (ST?.id === id) dirty = { ...c, ...dirty }; const e = $('#saved'); if (e) { e.textContent = '儲存失敗，請先匯出備份'; e.classList.add('bad'); } toast('儲存失敗。裝置空間可能不足，請先匯出備份。'); });
   return saving;
 };
-const set = (k, v, now) => { D[k] = v; dirty[k] = v; const e = $('#saved'); if (e) e.textContent = '儲存中…'; clearTimeout(saveT); if (now) flush(); else saveT = setTimeout(flush, 500); refresh(); };
+const set = (k, v, now) => { D[k] = v; dirty[k] = v; if (ST.preview) ST.touched = true; const e = $('#saved'); if (e && !ST.preview) e.textContent = '儲存中…'; clearTimeout(saveT); if (now) flush(); else saveT = setTimeout(flush, 500); refresh(); };
 addEventListener('pagehide', () => { live.forEach(x => x.flush?.()); flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { live.forEach(x => x.flush?.()); flush(); } });
 
 /* 圖片：檔案存在 files，紀錄裡只放識別碼。先存新檔、再改紀錄、最後刪舊檔 */
@@ -129,17 +129,19 @@ const fbHtml = m => { const l = (D.fb || []).filter(f => f.m === m);
 let route = 0;
 const plaque = m => { const c = CFG.modules[m.n]; return `<dl class="plaque"><div><dt>課本單元</dt><dd>${esc(c.unit) || '待教師確認'}</dd></div><div><dt>課本印刷頁碼</dt><dd>${c.pages ? `第 ${esc(c.pages)} 頁` : '待教師確認'}</dd></div><div><dt>課本概念</dt><dd>${esc(c.concepts) || '待教師確認'}</dd></div><div><dt>延伸與跨領域</dt><dd>${esc(c.extra)}</dd></div><div><dt>素養與課綱</dt><dd>${m.core}<details><summary>${m.codes.join('、')}</summary>${m.codes.map(k => `<p><b>${k}</b>　${CURR[k]}</p>`).join('')}<p class="note">標示 * 的內容，課綱建議在每科超過 2 學分時增加。</p></details></dd></div></dl>`; };
 const four = m => `<ol class="four"><li><b>我要學什麼？</b>${m.learn}</li><li><b>我要做什麼？</b>${m.act}</li><li><b>我要完成什麼？</b>${m.make}</li><li><b>如果我不會？</b>按「卡住了？」旁邊的按鈕，會產生一段提示詞，讓 AI 一步一步教你。也可以問同學或老師。</li></ol>`;
+const pvNote = '<div class="pvw"><p><b>你正在「先看看」</b>　每一關都可以瀏覽和試用，但寫的內容不會儲存，關掉或重新整理就會消失。</p><button type="button" class="btn" data-a="begin">建立我的紀錄</button></div>';
 const viewMod = n => { const m = MODS[n - 1], c = CFG.modules[n];
-  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}${m.ext ? '（延伸）' : ''}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p></header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${BODY[n]()}${fbHtml(n)}
+  return `<article class="mod"><header class="mh"><p class="no">模組 ${n}${m.ext ? '（延伸）' : ''}</p><h1 tabindex="-1">${m.t}</h1><p class="sub">${m.s}</p></header>${plaque(m)}${four(m)}${c.note ? `<div class="tnote"><b>老師補充</b><p>${esc(c.note).replace(/\n/g, '<br>')}</p></div>` : ''}${ST.preview ? pvNote : ''}${BODY[n]()}${fbHtml(n)}
 <section class="chk"><h3>本關檢核</h3><ul id="chk"></ul></section>
 <nav class="pn" aria-label="上一關與下一關">${n > 1 ? `<a class="btn" href="#/m/${n - 1}">上一關：${MODS[n - 2].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}${n < 9 ? `<a class="btn pri" href="#/m/${n + 1}">下一關：${MODS[n].t}</a>` : '<a class="btn" href="#/">回首頁</a>'}</nav></article>`; };
-const viewHome = () => `<section class="hero"><div class="ht"><p class="kick">${esc(CFG.school)}　${esc(CFG.course)}　${esc(CFG.teacher)}老師</p><h1 tabindex="-1">${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}<span lang="en">${esc(CFG.subtitleEn)}</span></p><p>你的人生，就像一件正在創作的藝術品。</p><p class="ask">你選擇什麼放進生命？<br>什麼應該放在最重要的位置？<br>什麼值得留下？<br>你希望自己的人生呈現什麼樣的風格？</p><p>今天，你將透過藝術與設計，創作屬於自己的美好人生。</p><div class="row"><button type="button" class="btn pri lgb" data-a="start">${ST ? `繼續創作（${esc(ST.name)}）` : '開始創作'}</button>${ST ? '' : '<button type="button" class="btn lgb" data-a="import">匯入備份</button>'}</div></div><figure><img src="assets/img/hero.jpg" width="896" height="1120" alt="人物側面剪影裡有山丘、小路、打開的書、亮燈的房子、牽手的家人和並肩坐著的朋友，樹和飛鳥從頭頂伸向月亮。"><figcaption>主視覺由 AI 生成，為本課程示意</figcaption></figure></section>
-<section class="path"><h2>九個模組，一件作品</h2><p>照順序走，或隨時回頭修改都可以。每個人的速度不一樣，沒有關係。${CFG.hours ? `課程時間：${esc(CFG.hours)}。` : ''}</p><ol class="mods">${MODS.map(m => { const r = tasksOf(m.n, 'req'), e = tasksOf(m.n, 'ext'); return `<li><a href="#/m/${m.n}"><span class="n">${m.n}</span><span class="mt"><b>${m.t}</b><small>${m.make}</small></span><span class="st ${ST && modDone(m.n) ? 'ok' : ''}">${!ST ? (r.length ? `必做 ${r.length}` : '延伸') : modDone(m.n) ? '✓ 完成' : r.length ? `${doneN(r)} / ${r.length}` : `延伸 ${doneN(e)} / ${e.length}`}</span></a></li>`; }).join('')}</ol></section>
+const viewHome = () => `<section class="hero"><div class="ht"><p class="kick">${esc(CFG.school)}　${esc(CFG.course)}　${esc(CFG.teacher)}老師</p><h1 tabindex="-1">${esc(CFG.courseName).replace('，', '，<br>')}</h1><p class="sub">${esc(CFG.subtitle)}<span lang="en">${esc(CFG.subtitleEn)}</span></p><p>你的人生，就像一件正在創作的藝術品。</p><p class="ask">你選擇什麼放進生命？<br>什麼應該放在最重要的位置？<br>什麼值得留下？<br>你希望自己的人生呈現什麼樣的風格？</p><p>今天，你將透過藝術與設計，創作屬於自己的美好人生。</p><div class="row"><button type="button" class="btn pri lgb" data-a="${ST?.preview ? 'begin' : 'start'}">${ST && !ST.preview ? `繼續創作（${esc(ST.name)}）` : '開始創作'}</button>${ST && !ST.preview ? '' : '<button type="button" class="btn lgb" data-a="look">先看看（不儲存）</button><button type="button" class="btn lgb" data-a="import">匯入備份</button>'}</div>${ST && !ST.preview ? '' : '<p class="note">不用建立紀錄，也可以先瀏覽全部九個模組。</p>'}</div><figure><img src="assets/img/hero.jpg" width="896" height="1120" alt="人物側面剪影裡有山丘、小路、打開的書、亮燈的房子、牽手的家人和並肩坐著的朋友，樹和飛鳥從頭頂伸向月亮。"><figcaption>主視覺由 AI 生成，為本課程示意</figcaption></figure></section>
+<section class="path"><h2>九個模組，一件作品</h2><p>照順序走，或隨時回頭修改都可以。每個人的速度不一樣，沒有關係。${CFG.hours ? `課程時間：${esc(CFG.hours)}。` : ''}</p><ol class="mods">${MODS.map(m => { const r = tasksOf(m.n, 'req'), e = tasksOf(m.n, 'ext'); return `<li><a href="#/m/${m.n}"><span class="n">${m.n}</span><span class="mt"><b>${m.t}</b><small>${m.make}</small></span><span class="st ${ST && !ST.preview && modDone(m.n) ? 'ok' : ''}">${!ST || ST.preview ? (r.length ? `必做 ${r.length}` : '延伸') : modDone(m.n) ? '✓ 完成' : r.length ? `${doneN(r)} / ${r.length}` : `延伸 ${doneN(e)} / ${e.length}`}</span></a></li>`; }).join('')}</ol></section>
 <section class="know"><h2>老師怎麼看你的作品</h2><p>評量看的是你的理解、想法、轉化、構圖、判斷和省思，不看 AI 圖有多華麗，也不看幸福輪的分數。完成率只是提醒你的進度，不是成績。</p><details class="rubd"><summary>打開五等第評量規準</summary><div class="tw"><table><thead><tr><th>面向</th>${[5, 4, 3, 2, 1].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${CFG.rubric.map(r => `<tr><th>${esc(r.name)}<br><small>${+r.weight}%</small></th>${r.levels.map(l => `<td>${esc(l)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>
 <section class="know"><h2>你的資料在哪裡？</h2><div class="cols2"><p>你寫的字和上傳的圖，只存在<b>這台裝置的這個瀏覽器</b>。老師看不到，也不會傳到網路上。</p><p>清除瀏覽器資料、使用無痕模式或換一台裝置，紀錄就會不見。每次下課前，請按上方的「資料」匯出備份。</p></div></section>`;
 
 /* 局部更新 */
 const bar = () => { const b = $('#stu'); if (!ST) { b.innerHTML = '<button type="button" class="btn" data-a="start">選擇學生</button>'; $('#prog').hidden = true; return; }
+  if (ST.preview) { b.innerHTML = '<span class="who pv"><b>先看看</b><small>不會儲存</small></span><button type="button" class="btn pri" data-a="begin">建立紀錄</button><button type="button" class="btn" data-a="quit">離開</button>'; $('#prog').hidden = true; return; }
   const r = tasksOf(0, 'req'), n = doneN(r), p = r.length ? Math.round(n / r.length * 100) : 0, e = tasksOf(0, 'ext');
   b.innerHTML = `<span class="who"><b>${esc(ST.name)}</b><small>${esc(ST.cls)} 班　${esc(ST.seat)} 號</small></span><button type="button" class="btn" data-a="data">資料</button><button type="button" class="btn" data-a="leave">換人</button>`;
   $('#prog').hidden = false; $('#prog').innerHTML = `<div class="track" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="必做任務進度"><i style="width:${p}%"></i></div><span>${route ? `模組 ${route} / 9` : '首頁'}</span><span>必做 ${n} / ${r.length}</span><b>${p}%</b><span class="ex">延伸 ${doneN(e)} / ${e.length}</span><span id="saved"></span>`; stamp(); };
@@ -148,7 +150,7 @@ let barKey = '';
 const refresh = () => {
   if (!ST) return;
   const k = route + TASKS.map(t => +!!t.ok(D)).join('');
-  if (k !== barKey) { barKey = k; bar(); nav(); if (Object.keys(dirty).length) $('#saved').textContent = '儲存中…'; }
+  if (k !== barKey) { barKey = k; bar(); nav(); if (Object.keys(dirty).length && !ST.preview) $('#saved').textContent = '儲存中…'; }
   $$('[data-tag]').forEach(e => { const t = TASKS.find(x => x.id === e.dataset.tag), ok = t.ok(D); e.textContent = `${kind(t) === 'req' ? '必做' : '延伸'}：${t.t}${ok ? '　✓ 完成' : ''}`; e.classList.toggle('ok', ok); });
   const c = $('#chk'); if (c) c.innerHTML = TASKS.filter(t => t.m === route && kind(t) !== 'off').map(t => { const ok = t.ok(D); return `<li class="${ok ? 'ok' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span><a href="#${t.id}" data-jump="${t.id}">${t.t}</a><small>${kind(t) === 'req' ? '必做' : '延伸'}・${ok ? '已完成' : '還沒完成'}</small></li>`; }).join('');
 };
@@ -163,7 +165,8 @@ const mount = {
   3: () => { const w = () => { $('#wheel').innerHTML = wheelSvg(D.wheel); const g = DIMS.map(d => [d[1], (D.wheel || {})[d[0]]]).filter(x => x[1] && !x[1].s && x[1].c && x[1].i && x[1].i > x[1].c).sort((a, b) => (b[1].i - b[1].c) - (a[1].i - a[1].c)); $('#wgap').textContent = g.length ? `目前和理想差距最大的是「${g[0][0]}」。你想從這裡開始，還是先顧好另一個面向？` : ''; }; w(); after.wheel = w; },
   4: () => { const s = () => { const l = D.syms || (D.syms = Array.from({ length: 5 }, () => ({}))); $('#syms').innerHTML = l.map((x, i) => `<fieldset class="sym ${x.top ? 'top' : ''}" data-sym="${i}"><legend>第 ${i + 1} 組</legend><div class="symh"><button type="button" class="btn star" data-a="top" aria-pressed="${!!x.top}">${x.top ? '★ 最重要的三組之一' : '☆ 選為重要'}</button>${l.length > 5 ? '<button type="button" class="btn" data-a="delsym">刪除</button>' : ''}</div><div class="symg">${SYF.map(f => `<label>${f[1]}<textarea rows="1" data-sy="${f[0]}" placeholder="${f[2]}">${esc(x[f[0]])}</textarea></label>`).join('')}</div></fieldset>`).join(''); grow(); }; s(); after.sym = s; },
   5: async () => { symline(); const d = D.img_draft && await Store.file(D.img_draft.id); if (route !== 5) return; const b = Board($('#board'), { w: 1000, h: 1250, guide: frameSvg(D.frame, true), name: '人生構圖草圖', draft: d?.blob, onDraft: bl => putImg('draft', bl), onUse: async (bl, w, h) => { if (await putImg('sketch', bl, { w, h })) { toast('已存成你的手繪草圖。'); showImgs(); } } }); live.push(b); after.frame = () => b.setGuide(frameSvg(D.frame, true)); },
-  6: () => { const miss = imgMissing(D); if (!D.pr_zh && D.img_sketch) { set('pr_zh', imagePromptZh(D)); set('pr_en', imagePromptEn(D)); } ['pr_zh', 'pr_en'].forEach(k => $('#' + k).value = D[k] || ''); $('#pready').innerHTML = !D.img_sketch ? `<div class="stop"><b>先完成手繪草圖</b><p>草圖是你自己的構圖，不能用 AI 圖代替。存好草圖後，這裡才能複製提示詞和上傳成果。</p><a class="btn pri" href="#/m/5">去畫草圖</a></div>` : miss.length ? `<p class="note">還可以補充：${miss.map(x => `<a href="#/m/${x[1]}">${x[2]}</a>`).join('、')}。補完回來按「重新產生」。</p>` : '<p class="note">前面的內容都帶進來了。</p>';
+  6: () => { const miss = imgMissing(D); if (!D.pr_zh && D.img_sketch) { set('pr_zh', imagePromptZh(D)); set('pr_en', imagePromptEn(D)); } ['pr_zh', 'pr_en'].forEach(k => $('#' + k).value = D[k] || ''); if (ST.preview && !D.pr_zh) { $('#pr_zh').value = imagePromptZh(D); $('#pr_en').value = imagePromptEn(D); }
+    $('#pready').innerHTML = !D.img_sketch ? `${ST.preview ? '<p class="note">下面的提示詞是還沒填寫時的樣子。學生完成前面各關後，空白處會自動帶入自己的回答。</p>' : ''}<div class="stop"><b>先完成手繪草圖</b><p>草圖是你自己的構圖，不能用 AI 圖代替。存好草圖後，這裡才能複製提示詞和上傳成果。</p><a class="btn pri" href="#/m/5">去畫草圖</a></div>` : miss.length ? `<p class="note">還可以補充：${miss.map(x => `<a href="#/m/${x[1]}">${x[2]}</a>`).join('、')}。補完回來按「重新產生」。</p>` : '<p class="note">前面的內容都帶進來了。</p>';
     if (!D.img_sketch) $$('[data-copy],[data-regen],[data-up],[data-a=dlsketch]').forEach(b => { b.disabled = true; b.closest('label')?.classList.add('off'); });
     let show = D.aiPick && D['img_' + D.aiPick] ? D.aiPick : [1, 2, 3].map(i => 'ai' + i).find(s => D['img_' + s]) || 'ai1';
     const cmp = async () => { $$('[data-pick]').forEach(b => { const on = D.aiPick === b.dataset.pick; b.classList.toggle('on', on); b.disabled = !D['img_' + b.dataset.pick]; b.textContent = on ? '✓ 我選這張' : '選這張'; b.setAttribute('aria-pressed', on); }); if (!D['img_' + show]) show = [1, 2, 3].map(i => 'ai' + i).find(s => D['img_' + s]) || 'ai1'; $('#cmpt').innerHTML = [1, 2, 3].filter(i => D['img_ai' + i]).map(i => `<button type="button" class="opt ${show === 'ai' + i ? 'on' : ''}" data-cmp="ai${i}">第 ${i} 張</button>`).join(''); const [a, b] = [await imgUrl('sketch'), await imgUrl(show)]; if (route === 6) $('#cmp').innerHTML = `<figure>${a ? `<img src="${a}" alt="我的手繪草圖" data-zoom>` : '<div class="ph">還沒有草圖</div>'}<figcaption>我的手繪草圖</figcaption></figure><figure>${b ? `<img src="${b}" alt="${SLOTN[show]}" data-zoom>` : '<div class="ph">還沒有 AI 成果</div>'}<figcaption>${SLOTN[show]}${D.aiPick === show ? '（我的選擇）' : ''}</figcaption></figure>`; };
@@ -195,17 +198,23 @@ const renderHome = () => { $('#main').innerHTML = viewHome(); bar(); nav(); };
 addEventListener('hashchange', () => { if (/^#(\/|$)/.test(location.hash) || !location.hash) go(); });
 
 /* ---------- 學生 ---------- */
-const enter = async s => { dropUrls(); ST = s; D = s.data; dirty = {}; sessionStorage.setItem(SES, s.id); barKey = ''; };
-const leave = async () => { await Promise.all(live.map(x => x.flush?.())); live.forEach(x => x.destroy?.()); live = []; await flush(); ST = null; D = {}; dirty = {}; dropUrls(); sessionStorage.removeItem(SES); };
+const enter = async s => { dropUrls(); if (!s.preview) Store.clearPreview(); ST = s; D = s.data; dirty = {}; sessionStorage.setItem(SES, s.id); barKey = ''; };
+const leave = async () => { await Promise.all(live.map(x => x.flush?.())); live.forEach(x => x.destroy?.()); live = []; await flush(); ST = null; D = {}; dirty = {}; Store.clearPreview(); dropUrls(); sessionStorage.removeItem(SES); };
+const newPreview = () => ({ id: Store.PV, preview: true, name: '姓名', cls: '○', seat: '○', updated: Date.now(), data: {} });
 const chooser = async () => {
   const l = (await Store.students()).sort((a, b) => b.updated - a.updated);
   const r = await dialog({ title: '誰要開始創作？', wide: true, body: `${Store.isMemory() ? '<p class="stop"><b>這個瀏覽器不能儲存資料</b>可能是無痕模式。關掉頁面後紀錄會消失，請改用一般視窗，或離開前匯出備份。</p>' : ''}${l.length ? `<h3>繼續既有的紀錄</h3><ul class="stl">${l.map(s => `<li><button type="button" data-open="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.cls)} 班 ${esc(s.seat)} 號${s.pin ? '　有 PIN 碼' : ''}</span><small>最近儲存 ${new Date(s.updated).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></button><button type="button" class="btn" data-del="${esc(s.id)}" aria-label="刪除 ${esc(s.name)} 的紀錄">刪除</button></li>`).join('')}</ul>` : ''}<h3>新增學生</h3><div class="grid3"><label>姓名或暱稱<input name="name" maxlength="20" autocomplete="off"></label><label>班級<input name="cls" maxlength="10" inputmode="numeric" placeholder="例：102" autocomplete="off"></label><label>座號<input name="seat" maxlength="4" inputmode="numeric" autocomplete="off"></label></div><p class="note">資料只存在這台裝置的這個瀏覽器。同一台平板的其他使用者看得到這份名單，可以用暱稱，也可以進入後設定 PIN 碼。</p>`,
-    buttons: [['匯入備份', 'import', ''], ['新增並開始', 'new', 'pri']],
+    buttons: [...(ST?.preview ? [] : [['先看看（不儲存）', 'look', '']]), ['匯入備份', 'import', ''], ['新增並開始', 'new', 'pri']],
     onOk: (d, v) => { if (v !== 'new') return; const f = n => $(`[name=${n}]`, d).value.trim(); return ['name', 'cls', 'seat'].some(n => !f(n)) ? '請填寫姓名（或暱稱）、班級和座號。' : l.some(s => s.name === f('name') && s.cls === f('cls') && s.seat === f('seat')) ? '這位學生已經有紀錄了，請從上面的名單繼續。' : (d.v = { name: f('name'), cls: f('cls'), seat: f('seat') }, chooser.v = d.v, ''); },
     onOpen: (d, close) => d.addEventListener('click', e => { const o = e.target.closest('[data-open]'), x = e.target.closest('[data-del]'); if (o) close({ open: o.dataset.open }); if (x) close({ del: x.dataset.del }); }) });
   if (!r) return false;
   if (r === 'import') return (await importFile()) || chooser();
-  if (r === 'new') { const s = { id: Store.uid(), ...chooser.v, created: Date.now(), updated: Date.now(), data: {} }; await Store.putStudent(s); navigator.storage?.persist?.(); await enter(s); return true; }
+  if (r === 'look') { await enter(newPreview()); return true; }
+  if (r === 'new') { let s = { id: Store.uid(), ...chooser.v, created: Date.now(), updated: Date.now(), data: {} };
+    const keep = ST?.preview && ST.touched && await dialog({ title: '要帶入剛才試寫的內容嗎？', body: '<p>你在「先看看」寫的字、畫的圖，可以一起存進新的紀錄。如果不是你寫的，請選「從空白開始」。</p>', buttons: [['從空白開始', false, ''], ['帶入內容', true, 'pri']] });
+    if (keep === null) return false;
+    if (keep) { const c = Store.reId({ student: { ...s, data: D }, files: await Store.filesOf(Store.PV) }); s = c.student; try { await Store.restore(s, c.files); } catch (e) { toast('存不進去。裝置空間可能不足。'); return false; } }
+    else await Store.putStudent(s); navigator.storage?.persist?.(); await enter(s); return true; }
   const s = l.find(x => x.id === (r.open || r.del));
   if (r.del) { await removeStudent(s); return chooser(); }
   if (s.pin && !await askPin(s)) return chooser();
@@ -249,7 +258,10 @@ const openHelp = (key, mode) => dialog({ title: HMODES[mode][0], wide: true, bod
 /* ---------- 事件 ---------- */
 const ACT = {
   start: async () => { if (!ST && !await chooser()) return; const n = MODS.find(m => !m.ext && !modDone(m.n)); location.hash = `#/m/${n ? n.n : 9}`; if (route === 0) go(); },
-  data: dataPanel, export: exportFile, import: async () => { if (await importFile()) { location.hash = '#/'; go(); } },
+  look: async () => { if (!ST) await enter(newPreview()); location.hash = '#/m/1'; },
+  begin: async () => { await Promise.all(live.map(x => x.flush?.())); if (!await chooser()) return; if (route > 0) return go(); ACT.start(); },
+  quit: async () => { if (ST.touched && !await confirmBox('離開「先看看」？', '剛才試寫的內容不會保留。想留下來，請選「建立紀錄」。', '離開')) return; await leave(); location.hash = '#/'; go(); },
+  data: dataPanel, export: () => ST.preview ? toast('「先看看」沒有資料可以匯出。請先建立紀錄。') : exportFile(), import: async () => { if (await importFile()) { location.hash = '#/'; go(); } },
   leave: async () => { await leave(); location.hash = '#/'; await go(); if (await chooser()) go(); },
   addsym: () => { set('syms', [...D.syms, {}]); after.sym(); }, delsym: async e => { const i = +e.closest('[data-sym]').dataset.sym; if (Object.values(D.syms[i]).some(Boolean) && !await confirmBox('刪除這一組？', '這組符號寫的內容會一起刪除。', '刪除', true)) return; set('syms', D.syms.filter((_, j) => j !== i)); after.sym(); },
   top: e => { const i = +e.closest('[data-sym]').dataset.sym, l = D.syms; if (!l[i].top && l.filter(s => s.top).length >= 3) return toast('已經選了三組。先取消一組，再選這一組。'); set('syms', l.map((s, j) => j === i ? { ...s, top: !s.top } : s)); after.sym(); $(`[data-sym="${i}"] .star`).focus(); },
@@ -301,6 +313,6 @@ document.addEventListener('change', async e => {
 
 (async () => {
   await Store.open();
-  const id = sessionStorage.getItem(SES), s = id && await Store.student(id); if (s) await enter(s);
+  const id = sessionStorage.getItem(SES), s = id === Store.PV ? newPreview() : id && await Store.student(id); if (s) await enter(s);
   await go(); document.documentElement.dataset.ready = '1';
 })();
